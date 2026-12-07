@@ -46,6 +46,15 @@
             </intent-filter>
         </service>
 
+        <!-- 乐牛：平台控制“谁在用、用了多久”的占用提示条 -->
+        <receiver android:name=".BannerReceiver"
+            android:exported="true">
+            <intent-filter>
+                <action android:name="jp.co.cyberagent.stf.ACTION_BANNER_SHOW"/>
+                <action android:name="jp.co.cyberagent.stf.ACTION_BANNER_HIDE"/>
+            </intent-filter>
+        </receiver>
+
         <activity android:name=".IdentityActivity"
             android:directBootAware="true"
             android:exported="true"

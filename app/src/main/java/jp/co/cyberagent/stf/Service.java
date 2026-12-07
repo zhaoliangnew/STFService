@@ -479,9 +479,9 @@ public class Service extends android.app.Service {
 
                         boolean disconnected = lastUsbState.contains("DISCONNECTED");
                         boolean adbEnabled = lastAdbState.contains("adb");
+                        // 乐牛：设备都走网络 adb，USB 本来就是断开的；这里弹识别页会每 30 秒打断现场业务，只记日志
                         if (disconnected || (!lastAdbState.equals("") && !adbEnabled)) {
-                            Log.d(TAG, "Start activity for STFService");
-                            getApplication().startActivity(new IdentityActivity.IntentBuilder().build(getApplication()));
+                            Log.d(TAG, "USB/adb looks disconnected, identity screen not shown");
                         }
 
                         adbdStateReader.close();

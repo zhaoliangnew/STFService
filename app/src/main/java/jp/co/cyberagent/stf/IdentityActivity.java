@@ -8,12 +8,15 @@ import android.content.Intent;
 import android.graphics.Color;
 import android.os.Build;
 import android.os.Bundle;
+import android.os.Handler;
+import android.os.Looper;
 import android.telephony.TelephonyManager;
 import android.util.Log;
 import android.view.Gravity;
 import android.view.View;
 import android.view.Window;
 import android.view.WindowManager;
+import android.widget.Button;
 import android.widget.LinearLayout;
 import android.widget.TextView;
 
@@ -29,6 +32,40 @@ public class IdentityActivity extends Activity {
     public static final String ACTION_IDENTITY = "jp.co.cyberagent.stf.ACTION_IDENTIFY";
 
     public static final String EXTRA_SERIAL = "serial";
+
+    private static final int AUTO_CLOSE_SECONDS = 10;
+
+    private final Handler handler = new Handler(Looper.getMainLooper());
+    private Button closeButton;
+    private int secondsLeft = AUTO_CLOSE_SECONDS;
+
+    private final Runnable countdown = new Runnable() {
+        @Override
+        public void run() {
+            if (secondsLeft <= 0) {
+                finish();
+                return;
+            }
+            closeButton.setText("关闭（" + secondsLeft + " 秒后自动关闭）");
+            secondsLeft--;
+            handler.postDelayed(this, 1000);
+        }
+    };
+
+    @Override
+    protected void onResume() {
+        super.onResume();
+        handler.removeCallbacks(countdown);
+        handler.post(countdown);
+    }
+
+    @Override
+    protected void onPause() {
+        super.onPause();
+        handler.removeCallbacks(countdown);
+        // 被别的页面盖住或切走就直接关掉，不留在后台再冒出来
+        finish();
+    }
 
     private interface SecuredGetter<T> {
         T get();
@@ -61,7 +98,6 @@ public class IdentityActivity extends Activity {
         layout.setPadding(16, 16, 16, 16);
         layout.setGravity(Gravity.CENTER);
 
-        TelephonyManager tm = (TelephonyManager) getSystemService(TELEPHONY_SERVICE);
 
         String serial = intent.getStringExtra(EXTRA_SERIAL);
 
@@ -69,20 +105,31 @@ public class IdentityActivity extends Activity {
             serial = getProperty("ro.serialno", "unknown");
         }
 
-        layout.addView(createLabel("SERIAL"));
+        // 乐牛：只在网页上手动点“识别”时出现，用来在桌上找到这台设备；10 秒后自动关闭，点屏幕或按钮也能关
+        TextView headline = new TextView(this);
+        headline.setGravity(Gravity.CENTER);
+        headline.setTextColor(Color.WHITE);
+        headline.setTextSize(32f);
+        headline.setText("就是这台设备");
+        layout.addView(headline);
+
+        layout.addView(createLabel("序列号"));
         layout.addView(createData(serial));
-        layout.addView(createLabel("MODEL"));
+        layout.addView(createLabel("型号"));
         layout.addView(createData(getProperty("ro.product.model", "unknown")));
-        layout.addView(createLabel("VERSION"));
-        layout.addView(createData(Build.VERSION.RELEASE + " (SDK " + Build.VERSION.SDK_INT + ")"));
-        layout.addView(createLabel("OPERATOR"));
-        layout.addView(createData(tm.getSimOperatorName()));
-        layout.addView(createLabel("PHONE"));
-        layout.addView(createData(getSecuredId(tm::getLine1Number)));
-        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) {
-            layout.addView(createLabel("IMEI"));
-            layout.addView(createData(getSecuredId(tm::getImei)));
-        }
+        layout.addView(createLabel("系统版本"));
+        layout.addView(createData("Android " + Build.VERSION.RELEASE + "（SDK " + Build.VERSION.SDK_INT + "）"));
+
+        closeButton = new Button(this);
+        closeButton.setTextSize(20f);
+        closeButton.setOnClickListener(v -> finish());
+        LinearLayout.LayoutParams buttonParams = new LinearLayout.LayoutParams(
+                LinearLayout.LayoutParams.WRAP_CONTENT,
+                LinearLayout.LayoutParams.WRAP_CONTENT
+        );
+        buttonParams.topMargin = 48;
+        layout.addView(closeButton, buttonParams);
+        layout.setOnClickListener(v -> finish());
 
         requestWindowFeature(Window.FEATURE_NO_TITLE);
         ensureVisibility();
@@ -92,7 +139,7 @@ public class IdentityActivity extends Activity {
     private View createLabel(String text) {
         TextView titleView = new TextView(this);
         titleView.setGravity(Gravity.CENTER);
-        titleView.setTextColor(Color.parseColor("#c1272d"));
+        titleView.setTextColor(Color.argb(200, 255, 255, 255));
         titleView.setTextSize(16f);
         titleView.setText(text);
         return titleView;
