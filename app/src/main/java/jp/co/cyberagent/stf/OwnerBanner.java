@@ -15,7 +15,7 @@ import android.view.WindowManager;
 import android.widget.TextView;
 
 /**
- * 乐牛：设备被占用时在屏幕顶部显示一条提示，告诉现场的人“谁在用、用了多久、请勿操作”。
+ * 乐牛：设备被占用时在屏幕右下角显示一行浅色水印，告诉现场的人“谁在用、用了多久”，不挡界面。
  * 提示条不接收触摸，点它等于点下面的界面，不影响自动化测试和现场操作。
  * 平台占用时发广播显示，释放时发广播隐藏；时长在设备上按开机时间自己走，不依赖设备时钟。
  */
@@ -76,27 +76,30 @@ public final class OwnerBanner {
             return false;
         }
         TextView banner = new TextView(context);
-        banner.setTextColor(Color.WHITE);
-        banner.setBackgroundColor(Color.argb(170, 230, 120, 0));
-        banner.setTextSize(TypedValue.COMPLEX_UNIT_SP, 14f);
-        banner.setGravity(Gravity.CENTER);
-        banner.setSingleLine(true);
-        banner.setEllipsize(android.text.TextUtils.TruncateAt.END);
+        // 浅色水印：没有背景，白字半透明加淡阴影，深色浅色界面上都能看清又不抢眼
+        banner.setTextColor(Color.argb(115, 255, 255, 255));
+        banner.setShadowLayer(3f, 0f, 1f, Color.argb(110, 0, 0, 0));
+        banner.setTextSize(TypedValue.COMPLEX_UNIT_SP, 11f);
+        banner.setGravity(Gravity.END);
+        banner.setMaxLines(2);
+        banner.setIncludeFontPadding(false);
         int pad = (int) TypedValue.applyDimension(TypedValue.COMPLEX_UNIT_DIP, 4, context.getResources().getDisplayMetrics());
-        banner.setPadding(pad * 3, pad, pad * 3, pad);
+        banner.setPadding(pad, pad, pad, pad);
 
         int type = Build.VERSION.SDK_INT >= Build.VERSION_CODES.O
                 ? WindowManager.LayoutParams.TYPE_APPLICATION_OVERLAY
                 : WindowManager.LayoutParams.TYPE_PHONE;
         WindowManager.LayoutParams params = new WindowManager.LayoutParams(
-                WindowManager.LayoutParams.MATCH_PARENT,
+                WindowManager.LayoutParams.WRAP_CONTENT,
                 WindowManager.LayoutParams.WRAP_CONTENT,
                 type,
                 WindowManager.LayoutParams.FLAG_NOT_FOCUSABLE
                         | WindowManager.LayoutParams.FLAG_NOT_TOUCHABLE
                         | WindowManager.LayoutParams.FLAG_LAYOUT_IN_SCREEN,
                 PixelFormat.TRANSLUCENT);
-        params.gravity = Gravity.TOP;
+        params.gravity = Gravity.BOTTOM | Gravity.END;
+        params.x = pad * 2;
+        params.y = pad * 2;
         try {
             WindowManager wm = (WindowManager) context.getSystemService(Context.WINDOW_SERVICE);
             wm.addView(banner, params);
@@ -113,8 +116,8 @@ public final class OwnerBanner {
             return;
         }
         long minutes = (SystemClock.elapsedRealtime() - startedAtElapsed) / 60_000L;
-        String line = title + " · 已用 " + formatDuration(minutes) + " · 请勿操作";
-        view.setText(info == null || info.isEmpty() ? line : line + "  ｜  " + info);
+        String line = title + " · 已用 " + formatDuration(minutes);
+        view.setText(info == null || info.isEmpty() ? line : line + "\n" + info);
     }
 
     static String formatDuration(long minutes) {
