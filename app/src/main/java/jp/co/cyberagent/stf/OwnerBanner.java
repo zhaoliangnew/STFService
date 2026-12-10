@@ -76,15 +76,19 @@ public final class OwnerBanner {
             return false;
         }
         TextView banner = new TextView(context);
-        // 浅色水印：没有背景，白字半透明加淡阴影，深色浅色界面上都能看清又不抢眼
-        banner.setTextColor(Color.argb(115, 255, 255, 255));
-        banner.setShadowLayer(3f, 0f, 1f, Color.argb(110, 0, 0, 0));
-        banner.setTextSize(TypedValue.COMPLEX_UNIT_SP, 11f);
+        // 右下角水印：白字 + 淡阴影 + 很淡的深色圆角底，深色浅色界面上都能看清，只占角落一小块
+        banner.setTextColor(Color.argb(220, 255, 255, 255));
+        banner.setShadowLayer(3f, 0f, 1f, Color.argb(160, 0, 0, 0));
+        banner.setTextSize(TypedValue.COMPLEX_UNIT_SP, 13f);
+        android.graphics.drawable.GradientDrawable bg = new android.graphics.drawable.GradientDrawable();
+        bg.setColor(Color.argb(90, 0, 0, 0));
+        bg.setCornerRadius(TypedValue.applyDimension(TypedValue.COMPLEX_UNIT_DIP, 6, context.getResources().getDisplayMetrics()));
+        banner.setBackground(bg);
         banner.setGravity(Gravity.END);
         banner.setMaxLines(2);
         banner.setIncludeFontPadding(false);
         int pad = (int) TypedValue.applyDimension(TypedValue.COMPLEX_UNIT_DIP, 4, context.getResources().getDisplayMetrics());
-        banner.setPadding(pad, pad, pad, pad);
+        banner.setPadding(pad * 2, pad, pad * 2, pad);
 
         int type = Build.VERSION.SDK_INT >= Build.VERSION_CODES.O
                 ? WindowManager.LayoutParams.TYPE_APPLICATION_OVERLAY
